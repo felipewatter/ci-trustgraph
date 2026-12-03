@@ -1,4 +1,4 @@
-name: Publish v1.0.2 after validated CI
+name: Publish v1.0.3 after validated CI
 on:
   workflow_run:
     workflows: ['CI']
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-trustgraph-v1.0.2
+  group: ci-trustgraph-v1.0.3
   cancel-in-progress: false
 jobs:
   publish:
@@ -40,12 +40,13 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$TESTED_SHA"
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$TESTED_SHA"
-          test "$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")" = '1.0.2'
-          if gh release view v1.0.2 --repo "$GH_REPO" >/dev/null 2>&1; then exit 0; fi
-          if git ls-remote --tags origin refs/tags/v1.0.2 | grep -q .; then echo 'Existing tag must never be reused'; exit 1; fi
+          test "$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")" = '1.0.3'
+          if gh release view v1.0.3 --repo "$GH_REPO" >/dev/null 2>&1; then exit 0; fi
+          if git ls-remote --tags origin refs/tags/v1.0.3 | grep -q .; then echo 'Existing tag must never be reused'; exit 1; fi
           python -m pip install 'build>=1.2,<2'
           python -m build --outdir release-assets
           (cd release-assets && sha256sum *.whl *.tar.gz > SHA256SUMS)
-          { echo '# ci-trustgraph v1.0.2'; echo; echo 'Changes since v1.0.1:'; git log --format='- %s (%h)' v1.0.1..HEAD; } > release-notes.txt
-          gh release create v1.0.2 release-assets/* --repo "$GH_REPO" --target "$TESTED_SHA" \
-            --title 'ci-trustgraph v1.0.2' --notes-file release-notes.txt --latest
+          { echo '# ci-trustgraph v1.0.3'; echo; echo 'Changes since v1.0.2:'; git log --format='- %s (%h)' v1.0.2..HEAD; } > release-notes.txt
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$TESTED_SHA"
+          gh release create v1.0.3 release-assets/* --repo "$GH_REPO" --target "$TESTED_SHA" \
+            --title 'ci-trustgraph v1.0.3' --notes-file release-notes.txt --latest
